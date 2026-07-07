@@ -2,4 +2,4 @@
 Sistem informasi kegiatan dan laporan keuangan digital berbasis Google Spreadsheet.
 
 ### 🚀 Tautan Aplikasi Online:
-[https://script.google.com/macros/s/AKfycbzNLB0cU3mPGDZHeWuutPUGEpobAW8WLkwcgAVs8WooUCubrMvOwdAuDMXQKq_bRtqw7A/exec]
+[Klik di Sini untuk Membuka Web App](https://script.google.com/macros/s/AKfycbzNLB0cU3mPGDZHeWuutPUGEpobAW8WLkwcgAVs8WooUCubrMvOwdAuDMXQKq_bRtqw7A/exec)
