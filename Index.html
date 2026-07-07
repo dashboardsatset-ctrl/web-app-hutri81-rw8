@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard HUT RI 81 - RW VIII Deket Kulon</title>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="https://cloudflare.com" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <style>
+        body { background-color: #f8fafc; font-family: 'Segoe UI', sans-serif; }
+        .bg-merah { background-color: #d32f2f !important; color: white !important; }
+        .text-merah { color: #d32f2f !important; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; padding: 20px; }
+        .grid-layout { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 20px; max-width: 1200px; margin: auto; }
+        @media (min-width: 768px) { .grid-layout { grid-template-columns: 1fr 2fr; } }
+        input, select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        .btn { border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+        .btn-merah { background: #d32f2f; color: white; width: 100%; }
+        .btn-hijau { background: #16a34a; color: white; font-size: 13px; padding: 8px 16px; }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .status-selesai { background: #dcfce7; color: #15803d; }
+        .status-jalan { background: #fef9c3; color: #a16207; }
+        .status-belum { background: #f1f5f9; color: #475569; }
+        .select-aksi { width: auto; padding: 4px 8px; margin: 0; font-size: 12px; display: inline-block; border-radius: 4px; }
+
+        #area-cetak-lpj { display: none; }
+
+        @media print {
+            @page { size: auto; margin: 15mm; }
+            body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; }
+            .grid-layout, header, .w3-container, .btn, #modal-kegiatan, #modal-edit-keuangan, .select-aksi { display: none !important; }
+            #area-cetak-lpj { display: block !important; width: 100% !important; }
+            .tabel-cetak { width: 100% !important; border-collapse: collapse !important; margin-top: 15px; table-layout: fixed; }
+            .tabel-cetak th, .tabel-cetak td { border: 1px solid #000 !important; padding: 6px !important; text-align: left; font-size: 12px; word-wrap: break-word; }
+            .tabel-cetak th { background-color: #eaeaea !important; -webkit-print-color-adjust: exact; }
+            .text-kanan { text-align: right !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="w3-container bg-merah w3-center w3-padding-24">
+        <h1 style="font-weight: 800; margin:0; letter-spacing: 1px; font-size: 26px;">PANITIA PERINGATAN HUT RI KE-81</h1>
+        <p style="margin:5px 0 0 0; opacity: 0.9; font-size: 15px; font-weight: 600;">RW VIII DESA DEKET KULON • KECAMATAN DEKET • KABUPATEN LAMONGAN</p>
+    </div>
+
+
+    <div class="grid-layout">
+        <div>
+            <div class="card" style="border-top: 4px solid #d32f2f;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin:0; font-weight:700;"><i class="fa-solid fa-chart-pie text-merah"></i> Ringkasan Kas</h3>
+                    <button onclick="cetakLaporanLPJ()" class="btn btn-hijau"><i class="fa-solid fa-print"></i> Cetak LPJ</button>
+                </div>
+                <hr style="margin: 10px 0;">
+                <div style="background: #f0fdf4; padding: 12px; border-radius: 8px; margin-bottom: 10px;">
+                    <span style="font-size:12px; color:#16a34a; font-weight:600; display:block;">Total Pemasukan</span>
+                    <strong id="total-masuk" style="font-size:20px; color:#166534;">Rp 0</strong>
+                </div>
+                <div style="background: #fef2f2; padding: 12px; border-radius: 8px; margin-bottom: 10px;">
+                    <span style="font-size:12px; color:#dc2626; font-weight:600; display:block;">Total Pengeluaran</span>
+                    <strong id="total-keluar" style="font-size:20px; color:#991b1b;">Rp 0</strong>
+                </div>
+                <div style="background: #eff6ff; padding: 12px; border-radius: 8px;">
+                    <span style="font-size:12px; color:#2563eb; font-weight:600; display:block;">Sisa Saldo Kas</span>
+                    <strong id="sisa-saldo" style="font-size:20px; color:#1e40af;">Rp 0</strong>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0; font-weight:700;"><i class="fa-solid fa-wallet text-merah"></i> Catat Transaksi</h3>
+                <hr>
+                <form id="form-keuangan">
+                    <label style="font-size:12px; font-weight:600; color:#64748b;">Keterangan Transaksi</label>
+                    <input type="text" id="keu-ket" placeholder="Contoh: Swadaya Warga / Konsumsi" required>
+                    <label style="font-size:12px; font-weight:600; color:#64748b;">Jenis Arus Kas</label>
+                    <select id="keu-jenis">
+                        <option value="masuk">Pemasukan (+)</option>
+                        <option value="keluar">Pengeluaran (-)</option>
+                    </select>
+                    <label style="font-size:12px; font-weight:600; color:#64748b;">Jumlah (Rp)</label>
+                    <input type="number" id="keu-jumlah" placeholder="Masukkan nominal" required>
+                    <button type="submit" class="btn btn-merah" style="margin-top:10px;">Simpan Transaksi</button>
+                </form>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                    <h3 style="margin:0; font-weight:700;"><i class="fa-solid fa-flag text-merah"></i> Agenda & Perlombaan</h3>
+                    <button onclick="document.getElementById('modal-kegiatan').style.display='block'" class="btn" style="background:#2563eb; color:white; padding:8px 14px; font-size:12px;">+ Tambah</button>
+                </div>
+                <div class="w3-responsive">
+                    <table class="w3-table w3-striped w3-bordered text-sm">
+                        <tr class="w3-light-grey" style="font-weight:600;"><th>Nama Agenda</th><th>PJ</th><th>Status</th><th class="w3-center">Ubah Status / Aksi</th></tr>
+                        <tbody id="tabel-kegiatan"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0; font-weight:700; margin-bottom:15px;"><i class="fa-solid fa-list-check text-merah"></i> Jurnal Riwayat Transaksi</h3>
+                <div class="w3-responsive">
+                    <table class="w3-table w3-striped w3-bordered text-sm">
+                        <tr class="w3-light-grey" style="font-weight:600;">
+                    <th style="width: 45%;">Keterangan Transaksi</th>
+                    <th class="w3-right-align" style="width: 18%;">Pemasukan</th>
+                    <th class="w3-right-align" style="width: 18%;">Pengeluaran</th>
+                    <th class="w3-center" style="width: 19%;">Aksi</th>
+                </tr>
+                        <tbody id="tabel-keuangan"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="area-cetak-lpj">
+        <div style="text-align: center; border-bottom: 3px double black; padding-bottom: 10px; margin-bottom: 20px;">
+            <h2 style="margin: 0; font-weight: bold; text-transform: uppercase; font-size: 16px;">PANITIA PERINGATAN HUT RI KE-81</h2>
+            <h2 style="margin: 3px 0 0 0; font-weight: bold; text-transform: uppercase; font-size: 16px;">RW VIII DESA DEKET KULON KECAMATAN DEKET</h2>
+            <h3 style="margin: 3px 0 0 0; font-weight: bold; font-size: 14px;">KABUPATEN LAMONGAN - TAHUN 2026</h3>
+            <p style="margin: 5px 0 0 0; font-size: 11px; font-style: italic;">Laporan Pertanggungjawaban Pelaksanaan Kegiatan & Keuangan Akhir</p>
+        </div>
+
+        <h4 style="font-weight: bold; text-decoration: underline; font-size: 13px;">I. LAPORAN PELAKSANAAN KEGIATAN</h4>
+        <table class="tabel-cetak">
+            <thead><tr><th style="width: 7%;">No</th><th style="width: 45%;">Nama Agenda / Perlombaan</th><th style="width: 28%;">PJ</th><th style="width: 20%;">Status Akhir</th></tr></thead>
+            <tbody id="cetak-list-kegiatan"></tbody>
+        </table>
+
+        <h4 style="font-weight: bold; text-decoration: underline; margin-top: 25px; font-size: 13px;">II. LAPORAN REALISASI KEUANGAN PANITIA</h4>
+        <table class="tabel-cetak">
+            <thead><tr><th style="width: 7%;">No</th><th style="width: 43%;">Keterangan Arus Keuangan</th><th class="text-kanan" style="width: 25%;">Pemasukan</th><th class="text-kanan" style="width: 25%;">Pengeluaran</th></tr></thead>
+            <tbody id="cetak-list-keuangan"></tbody>
+            <tfoot>
+                <tr style="font-weight: bold; background-color: #f2f2f2;"><td colspan="2" style="text-align: right;">TOTAL REKAPITULASI DANA</td><td id="cetak-total-masuk" class="text-kanan">Rp 0</td><td id="cetak-total-keluar" class="text-kanan">Rp 0</td></tr>
+                <tr style="font-weight: bold; background-color: #e2e8f0;"><td colspan="2" style="text-align: right;">SISA SALDO KAS PANITIA</td><td colspan="2" id="cetak-sisa-saldo" style="text-align: center;">Rp 0</td></tr>
+            </tfoot>
+        </table>
+
+        <div style="margin-top: 40px; display: flex; justify-content: space-between; text-align: center; font-size: 12px;">
+            <div style="width: 200px;"><p>Mengetahui,</p><p style="font-weight: bold; margin-bottom: 50px;">Ketua Panitia HUT RI 81</p><p>( ............................................ )</p></div>
+            <div style="width: 200px;"><p>Dibuat Oleh,</p><p style="font-weight: bold; margin-bottom: 50px;">Bendahara Kegiatan</p><p>( ............................................ )</p></div>
+        </div>
+    </div>
+
+
+    <!-- WINDOW MODAL AGENDA -->
+    <div id="modal-kegiatan" class="w3-modal" style="display:none;">
+        <div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:500px; border-radius:12px; padding:20px; margin:auto;">
+            <span onclick="document.getElementById('modal-kegiatan').style.display='none'" class="w3-button w3-display-topright" style="border-radius:0 12px 0 0;">&times;</span>
+            <h3 style="font-weight:700; margin-top:0;">Tambah Kegiatan Baru</h3>
+            <form id="form-kegiatan">
+                <label style="font-size:12px; font-weight:600;">Nama Lomba / Acara</label><input type="text" id="keg-nama" required>
+                <label style="font-size:12px; font-weight:600;">Nama Penanggung Jawab</label><input type="text" id="keg-pj" required>
+                <label style="font-size:12px; font-weight:600;">Status Pelaksanaan</label>
+                <select id="keg-status"><option value="Belum Mulai">Belum Mulai</option><option value="Sedang Berjalan">Sedang Berjalan</option><option value="Selesai">Selesai</option></select>
+                <div style="text-align:right; margin-top:15px;"><button type="button" onclick="document.getElementById('modal-kegiatan').style.display='none'" class="btn" style="background:#cbd5e1;">Batal</button><button type="submit" class="btn" style="background:#d32f2f; color:white;">Simpan Data</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- WINDOW MODAL EDIT JURNAL KEUANGAN -->
+    <div id="modal-edit-keuangan" class="w3-modal" style="display:none;">
+        <div class="w3-modal-content w3-card-4 w3-animate-top" style="max-width:500px; border-radius:12px; padding:20px; margin:auto;">
+            <span onclick="document.getElementById('modal-edit-keuangan').style.display='none'" class="w3-button w3-display-topright" style="border-radius:0 12px 0 0;">&times;</span>
+            <h3 style="font-weight:700; margin-top:0;">Edit Transaksi Keuangan</h3>
+            <form id="form-edit-keuangan">
+                <input type="hidden" id="edit-keu-row">
+                <label style="font-size:12px; font-weight:600;">Keterangan Transaksi</label>
+                <input type="text" id="edit-keu-ket" required>
+                <label style="font-size:12px; font-weight:600;">Jenis Arus Kas</label>
+                <select id="edit-keu-jenis">
+                    <option value="masuk">Pemasukan (+)</option>
+                    <option value="keluar">Pengeluaran (-)</option>
+                </select>
+                <label style="font-size:12px; font-weight:600;">Jumlah (Rp)</label>
+                <input type="number" id="edit-keu-jumlah" required>
+                <div style="text-align:right; margin-top:15px; display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" onclick="document.getElementById('modal-edit-keuangan').style.display='none'" class="btn" style="background:#cbd5e1;">Batal</button>
+                    <button type="submit" class="btn" style="background:#16a34a; color:white;">Perbarui Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const formatRupiah = (angka) => "Rp " + Number(angka).toLocaleString('id-ID');
+        let globalKegiatan = []; let globalKeuangan = [];
+
+        window.addEventListener('load', function() { refreshSemuaData(); });
+        function refreshSemuaData() {
+            google.script.run.withSuccessHandler(renderKegiatan).getKegiatan();
+            google.script.run.withSuccessHandler(renderKeuangan).getKeuangan();
+        }
+
+        document.getElementById('form-kegiatan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let nama = document.getElementById('keg-nama').value; let pj = document.getElementById('keg-pj').value; let status = document.getElementById('keg-status').value;
+            google.script.run.withSuccessHandler(function(res) {
+                renderKegiatan(res); document.getElementById('modal-kegiatan').style.display='none';
+            }).tambahKegiatan(nama, pj, status);
+            this.reset();
+        });
+
+
+        function renderKegiatan(data) {
+            globalKegiatan = data;
+            const tbody = document.getElementById('tabel-kegiatan');
+            tbody.innerHTML = data.length === 0 ? '<tr><td colspan="4" style="text-align:center; color:#94a3b8; font-style:italic; padding:15px;">Belum ada agenda terdaftar.</td></tr>' : '';
+            data.forEach(keg => {
+                let badgeClass = keg.status === 'Selesai' ? 'status-selesai' : (keg.status === 'Sedang Berjalan' ? 'status-jalan' : 'status-belum');
+                tbody.innerHTML += `<tr>
+                    <td style="font-weight:600;">${keg.nama}</td>
+                    <td>${keg.pj}</td>
+                    <td><span class="badge ${badgeClass}">${keg.status}</span></td>
+                    <td class="w3-center" style="display: flex; gap: 8px; justify-content: center; align-items: center;">
+                        <select class="select-aksi" onchange="gantiStatus(${keg.row}, this.value)">
+                            <option value="" disabled selected>Ubah Status...</option>
+                            <option value="Belum Mulai">Belum Mulai</option>
+                            <option value="Sedang Berjalan">Sedang Berjalan</option>
+                            <option value="Selesai">Selesai</option>
+                        </select>
+                        <button onclick="hapusKegiatan(${keg.row})" style="background:none; border:none; color:#ef4444; cursor:pointer;" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function gantiStatus(row, statusBaru) {
+            google.script.run.withSuccessHandler(renderKegiatan).updateStatusKegiatan(row, statusBaru);
+        }
+
+        function hapusKegiatan(row) { if(confirm("Hapus agenda ini?")) { google.script.run.withSuccessHandler(renderKegiatan).hapusKegiatanRow(row); } }
+
+        document.getElementById('form-keuangan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let ket = document.getElementById('keu-ket').value; let jenis = document.getElementById('keu-jenis').value; let jumlah = document.getElementById('keu-jumlah').value;
+            google.script.run.withSuccessHandler(renderKeuangan).tambahKeuangan(ket, jenis, jumlah);
+            this.reset();
+        });
+
+        function renderKeuangan(data) {
+            globalKeuangan = data;
+            const tbody = document.getElementById('tabel-keuangan');
+            tbody.innerHTML = data.length === 0 ? '<tr><td colspan="4" style="text-align:center; color:#94a3b8; font-style:italic; padding:15px;">Belum ada riwayat keuangan.</td></tr>' : '';
+            let totalMasuk = 0, totalKeluar = 0;
+            
+            data.forEach(keu => {
+                let masuk = keu.jenis === 'masuk' ? keu.jumlah : 0; 
+                let keluar = keu.jenis === 'keluar' ? keu.jumlah : 0;
+                totalMasuk += masuk; 
+                totalKeluar += keluar;
+                
+                // Menyusun baris data beserta tombol aksi edit dan hapus
+                tbody.innerHTML += `<tr>
+                    <td style="font-weight:600;">${keu.keterangan}</td>
+                    <td class="w3-right-align" style="color:#16a34a; font-weight:600;">${masuk ? formatRupiah(masuk) : '-'}</td>
+                    <td class="w3-right-align" style="color:#dc2626; font-weight:600;">${keluar ? formatRupiah(keluar) : '-'}</td>
+                    <td class="w3-center" style="display:flex; gap:10px; justify-content:center;">
+                        <button onclick="bukaModalEditKeuangan(${keu.row}, '${keu.keterangan}', '${keu.jenis}', ${keu.jumlah})" style="background:#2563eb; color:white; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer; font-weight:bold;">Edit</button>
+                        <button onclick="hapusKeuangan(${keu.row})" style="background:#ef4444; color:white; border:none; border-radius:4px; padding:3px 8px; font-size:11px; cursor:pointer; font-weight:bold; margin-left:4px;">Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            // Memperbarui nilai rekap kas di dashboard utama secara real-time
+            document.getElementById('total-masuk').innerText = formatRupiah(totalMasuk);
+            document.getElementById('total-keluar').innerText = formatRupiah(totalKeluar);
+            document.getElementById('sisa-saldo').innerText = formatRupiah(totalMasuk - totalKeluar);
+        }
+
+        function bukaModalEditKeuangan(row, keterangan, jenis, jumlah) {
+            document.getElementById('edit-keu-row').value = row;
+            document.getElementById('edit-keu-ket').value = keterangan;
+            document.getElementById('edit-keu-jenis').value = jenis;
+            document.getElementById('edit-keu-jumlah').value = jumlah;
+            document.getElementById('modal-edit-keuangan').style.display = 'block';
+        }
+
+        document.getElementById('form-edit-keuangan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let row = document.getElementById('edit-keu-row').value;
+            let ket = document.getElementById('edit-keu-ket').value;
+            let jenis = document.getElementById('edit-keu-jenis').value;
+            let jumlah = document.getElementById('edit-keu-jumlah').value;
+            
+            google.script.run.withSuccessHandler(function(res) {
+                renderKeuangan(res);
+                document.getElementById('modal-edit-keuangan').style.display = 'none';
+            }).updateKeuanganRow(row, ket, jenis, jumlah);
+        });
+
+        function hapusKeuangan(row) { if(confirm("Hapus catatan transaksi ini?")) { google.script.run.withSuccessHandler(renderKeuangan).hapusKeuanganRow(row); } }
+
+        function cetakLaporanLPJ() {
+            const printKegBody = document.getElementById('cetak-list-kegiatan');
+            printKegBody.innerHTML = globalKegiatan.length === 0 ? '<tr><td colspan="4" style="text-align:center;">Tidak ada agenda kegiatan.</td></tr>' : '';
+            globalKegiatan.forEach((keg, idx) => { printKegBody.innerHTML += `<tr><td>${idx + 1}</td><td style="font-weight:bold;">${keg.nama}</td><td>${keg.pj}</td><td>${keg.status}</td></tr>`; });
+
+            const printKeuBody = document.getElementById('cetak-list-keuangan');
+            printKeuBody.innerHTML = globalKeuangan.length === 0 ? '<tr><td colspan="4" style="text-align:center;">Tidak ada riwayat transaksi.</td></tr>' : '';
+            let tMasuk = 0, tKeluar = 0;
+            globalKeuangan.forEach((keu, idx) => {
+                let m = keu.jenis === 'masuk' ? keu.jumlah : 0; let k = keu.jenis === 'keluar' ? keu.jumlah : 0;
+                tMasuk += m; tKeluar += k;
+                printKeuBody.innerHTML += `<tr><td>${idx + 1}</td><td>${keu.keterangan}</td><td class="text-kanan">${m ? formatRupiah(m) : '-'}</td><td class="text-kanan">${k ? formatRupiah(k) : '-'}</td></tr>`;
+            });
+
+            document.getElementById('cetak-total-masuk').innerText = formatRupiah(tMasuk);
+            document.getElementById('cetak-total-keluar').innerText = formatRupiah(tKeluar);
+            document.getElementById('cetak-sisa-saldo').innerText = formatRupiah(tMasuk - tKeluar);
+            window.print();
+        }
+    </script>
+</body>
+</html>
